@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Визуализатор алгоритмов сортировки и поиска | Мобильная версия</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none; /* лучше для тапов, но не мешает выделению */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #1e2a3a, #0f1724);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            margin: 0;
+        }
+
+        .container {
+            background: rgba(30, 35, 48, 0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 1.8rem;
+            padding: 1rem;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 100%;
+            max-width: 100%;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #0a0f1a;
+            border-radius: 1.2rem;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+            width: 100%;
+            height: auto;
+        }
+
+        .controls {
+            margin-top: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            background: #2c3e66;
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 8px 14px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            font-family: monospace;
+            letter-spacing: 0.5px;
+            flex: 0 0 auto;
+            touch-action: manipulation;
+        }
+
+        button:active {
+            transform: scale(0.96);
+            background: #1e4a76;
+        }
+
+        .danger-btn {
+            background: #8b3c3c;
+        }
+        .danger-btn:active {
+            background: #a12f2f;
+        }
+
+        .primary-btn {
+            background: #2d6a4f;
+        }
+        .primary-btn:active {
+            background: #40916c;
+        }
+
+        .help-btn {
+            background: #6c4a9e;
+        }
+        .help-btn:active {
+            background: #8a6bc1;
+        }
+
+        .search-group {
+            background: #1e2a36;
+            padding: 4px 12px;
+            border-radius: 60px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .search-group label {
+            color: #bbb;
+            font-weight: 500;
+            font-size: 0.75rem;
+        }
+
+        input {
+            background: #0f1724;
+            border: 1px solid #3b4b62;
+            padding: 5px 10px;
+            border-radius: 30px;
+            color: white;
+            width: 70px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1a2533;
+            padding: 4px 12px;
+            border-radius: 60px;
+        }
+
+        .slider-container span {
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+
+        input[type="range"] {
+            width: 130px;
+            cursor: pointer;
+        }
+
+        .status {
+            background: #000000aa;
+            border-radius: 32px;
+            padding: 6px 14px;
+            font-family: monospace;
+            font-weight: bold;
+            color: #9ec8ff;
+            font-size: 0.7rem;
+            text-align: center;
+            word-break: break-word;
+        }
+
+        hr {
+            margin: 8px 0;
+            border-color: #2e3b4e;
+        }
+
+        /* Модальное окно (инструкция) */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.2s ease;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: #1a2533;
+            border-radius: 2rem;
+            max-width: 550px;
+            width: 100%;
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #e2e8f0;
+            font-family: 'Segoe UI', sans-serif;
+            animation: slideUp 0.25s ease;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            text-align: center;
+            color: #facc15;
+            font-weight: bold;
+            font-size: 1.4rem;
+        }
+
+        .modal-content h3 {
+            color: #7aa9ff;
+            margin-bottom: 5px;
+            margin-top: 16px;
+            font-size: 1.1rem;
+        }
+
+        .modal-content p, .modal-content li {
+            line-height: 1.45;
+            font-size: 0.85rem;
+        }
+
+        .modal-content ul {
+            padding-left: 1.2rem;
+            margin: 6px 0;
+        }
+
+        .modal-content code {
+            background: #0f1724;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-family: monospace;
+            color: #ffb86b;
+        }
+
+        .close-btn {
+            background: #ef4444;
+            padding: 8px 20px;
+            border-radius: 40px;
+            border: none;
+            font-weight: bold;
+            margin-top: 20px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .close-btn:active {
+            background: #dc2626;
+            transform: scale(0.97);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Адаптивность для телефонов: кнопки в несколько рядов, увеличенные области касания */
+        @media (max-width: 700px) {
+            .container {
+                padding: 0.8rem;
+            }
+            .controls {
+                gap: 8px;
+            }
+            button {
+                padding: 8px 12px;
+                font-size: 0.7rem;
+                min-height: 38px;
+            }
+            .slider-container {
+                padding: 4px 8px;
+                gap: 5px;
+            }
+            .slider-container span {
+                font-size: 0.7rem;
+            }
+            input[type="range"] {
+                width: 110px;
+            }
+            .search-group {
+                padding: 4px 8px;
+                gap: 6px;
+            }
+            .search-group input {
+                width: 60px;
+                font-size: 0.75rem;
+                padding: 4px 6px;
+            }
+            .status {
+                font-size: 0.65rem;
+                padding: 5px 10px;
+            }
+            .modal-content {
+                padding: 1rem;
+            }
+        }
+
+        /* Для очень узких экранов (ширина до 480px) */
+        @media (max-width: 550px) {
+            .controls {
+                gap: 6px;
+            }
+            button {
+                padding: 6px 10px;
+                font-size: 0.65rem;
+            }
+            .slider-container {
+                padding: 3px 6px;
+            }
+            .slider-container span {
+                font-size: 0.65rem;
+            }
+            input[type="range"] {
+                width: 90px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div>
+    <div class="container">
+        <canvas id="arrayCanvas" width="900" height="400" style="width:100%; height:auto; max-width:100%;"></canvas>
+
+        <div class="controls">
+            <button id="randomizeBtn" class="primary-btn">🎲 Случайный</button>
+            <button id="bubbleSortBtn">💨 Пузырьком</button>
+            <button id="insertionSortBtn">📌 Вставками</button>
+            <button id="quickSortBtn">⚡ Быстрая</button>
+            <button id="stopBtn" class="danger-btn">⏹️ Стоп</button>
+            <button id="helpBtn" class="help-btn">❓ Помощь</button>
+        </div>
+
+        <div class="controls">
+            <div class="slider-container">
+                <span>🐢</span>
+                <input type="range" id="speedSlider" min="1" max="100" value="40">
+                <span>🐇</span>
+            </div>
+            <div class="slider-container">
+                <span>📊 Размер</span>
+                <input type="range" id="sizeSlider" min="6" max="70" value="35">
+                <span id="sizeValue">35</span>
+            </div>
+            <div class="search-group">
+                <label>🔍</label>
+                <input type="number" id="searchValue" placeholder="число" value="42">
+                <button id="linearSearchBtn">Линейный</button>
+                <button id="binarySearchBtn">Бинарный</button>
+            </div>
+            <div class="status" id="statusMsg">✅ Готов</div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно с инструкцией (мобильный дружелюбный) -->
+<div id="helpModal" class="modal">
+    <div class="modal-content">
+        <h2>📖 Инструкция</h2>
+        <p>Визуализатор алгоритмов сортировки и поиска — <strong>адаптирован для телефонов</strong>.</p>
+        
+        <h3>🎯 Основные действия</h3>
+        <ul>
+            <li><strong>🎲 Случайный массив</strong> — новая последовательность чисел. Высота столбца = значение.</li>
+            <li><strong>Сортировки:</strong> Пузырьком, Вставками, Быстрая — запуск с анимацией.</li>
+            <li><strong>⏹️ Стоп</strong> — немедленная остановка сортировки или поиска.</li>
+        </ul>
+        
+        <h3>⚙️ Настройки (мобильные)</h3>
+        <ul>
+            <li><strong>🐢/🐇 Скорость</strong> — регулировка задержки между шагами.</li>
+            <li><strong>📊 Размер</strong> — меняет количество элементов (массив обновляется).</li>
+            <li>Все кнопки увеличены для удобного нажатия пальцем.</li>
+        </ul>
+        
+        <h3>🔍 Поиск</h3>
+        <ul>
+            <li>Введите число в поле и нажмите <strong>Линейный</strong> (перебор) или <strong>Бинарный</strong> (предварительная сортировка + поиск).</li>
+            <li>Бинарный поиск автоматически отсортирует массив (визуально) для корректной работы.</li>
+        </ul>
+        
+        <h3>🎨 Цвета</h3>
+        <ul>
+            <li>🔵 Синий — обычный элемент.</li>
+            <li>🔴 Красный — сравниваемый / изменяемый.</li>
+            <li>🟡 Жёлтый — найденный элемент.</li>
+        </ul>
+        
+        <h3>💡 Важно на телефоне</h3>
+        <ul>
+            <li>Canvas автоматически масштабируется под ширину экрана.</li>
+            <li>При смене ориентации или ресайзе графика адаптируется без потери данных.</li>
+            <li>Если алгоритм завис — нажмите «Стоп».</li>
+        </ul>
+        
+        <button id="closeModalBtn" class="close-btn">✖ Закрыть</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ------ DOM элементы ------
+        const canvas = document.getElementById('arrayCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const randomizeBtn = document.getElementById('randomizeBtn');
+        const bubbleSortBtn = document.getElementById('bubbleSortBtn');
+        const insertionSortBtn = document.getElementById('insertionSortBtn');
+        const quickSortBtn = document.getElementById('quickSortBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const linearSearchBtn = document.getElementById('linearSearchBtn');
+        const binarySearchBtn = document.getElementById('binarySearchBtn');
+        const helpBtn = document.getElementById('helpBtn');
+        const modal = document.getElementById('helpModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        
+        const speedSlider = document.getElementById('speedSlider');
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeValue = document.getElementById('sizeValue');
+        const searchInput = document.getElementById('searchValue');
+        const statusDiv = document.getElementById('statusMsg');
+        
+        // Параметры
+        let array = [];
+        let arraySize = 35;
+        let isSorting = false;
+        let stopRequested = false;
+        let currentDelay = 40;
+        
+        let canvasWidth = 900;
+        let canvasHeight = 400;
+        let barWidth = 0;
+        
+        // ---------- Модальное окно (мобильное) ----------
+        function openModal() { modal.style.display = 'flex'; }
+        function closeModal() { modal.style.display = 'none'; }
+        helpBtn.onclick = () => { openModal(); };
+        closeModalBtn.onclick = () => { closeModal(); };
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        
+        // ---------- Вспомогательные ----------
+        function updateSizeLabel() {
+            sizeValue.textContent = arraySize;
+        }
+        
+        function generateRandomArray() {
+            if (isSorting) {
+                statusDiv.innerHTML = "⛔ Остановите алгоритм сначала";
+                return;
+            }
+            const newArr = [];
+            for (let i = 0; i < arraySize; i++) {
+                newArr.push(Math.floor(Math.random() * 85) + 10);
+            }
+            array = newArr;
+            drawArray(array, [], -1);
+            statusDiv.innerHTML = "🎲 Новый массив";
+            setTimeout(() => { if(!isSorting && statusDiv.innerHTML === "🎲 Новый массив") statusDiv.innerHTML = "✅ Готов"; }, 1300);
+        }
+        
+        // Отрисовка с адаптацией размеров canvas под реальную ширину
+        function resizeCanvasAndDraw() {
+            const container = canvas.parentElement;
+            const maxWidth = Math.min(1000, window.innerWidth - 32);
+            canvas.width = maxWidth;
+            canvasHeight = 400;
+            canvas.height = canvasHeight;
+            canvasWidth = canvas.width;
+            drawArray(array, [], -1);
+        }
+        
+        function drawArray(arr, highlightIndices = [], foundIndex = -1) {
+            if (!arr.length) return;
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            const n = arr.length;
+            if (n === 0) return;
+            barWidth = (canvasWidth - 20) / n;
+            const maxVal = Math.max(...arr, 100);
+            
+            for (let i = 0; i < n; i++) {
+                let barHeight = (arr[i] / maxVal) * (canvasHeight - 60);
+                if (barHeight < 4) barHeight = 4;
+                const x = 10 + i * barWidth;
+                const y = canvasHeight - barHeight - 20;
+                
+                let color = "#3b82f6";
+                if (foundIndex === i) {
+                    color = "#facc15";
+                } else if (highlightIndices.includes(i)) {
+                    color = "#ef4444";
+                } else {
+                    const intensity = 0.4 + (arr[i] / maxVal) * 0.5;
+                    color = `hsl(210, 70%, ${45 + intensity * 25}%)`;
+                }
+                
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y, Math.max(2, barWidth - 1), barHeight);
+                ctx.fillStyle = "#ffffffcc";
+                ctx.font = `${Math.min(12, Math.max(8, barWidth * 0.8))}px monospace`;
+                if (barWidth > 10) {
+                    ctx.fillText(arr[i], x + 3, y - 3);
+                }
+            }
+        }
+        
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        async function checkStop() {
+            if (stopRequested) {
+                isSorting = false;
+                stopRequested = false;
+                statusDiv.innerHTML = "⏸️ Остановлено";
+                setTimeout(() => {
+                    if(!isSorting && statusDiv.innerHTML === "⏸️ Остановлено") statusDiv.innerHTML = "✅ Готов";
+                }, 1200);
+                throw new Error("STOPPED");
+            }
+            await delay(currentDelay);
+        }
+        
+        // ---------- СОРТИРОВКИ (с визуализацией) ----------
+        async function bubbleSortVisual() {
+            let arr = [...array];
+            for (let i = 0; i < arr.length; i++) {
+                for (let j = 0; j < arr.length - i - 1; j++) {
+                    if (stopRequested) return false;
+                    drawArray(arr, [j, j+1]);
+                    await delay(currentDelay);
+                    if (arr[j] > arr[j+1]) {
+                        [arr[j], arr[j+1]] = [arr[j+1], arr[j]];
+                        drawArray(arr, [j, j+1]);
+                        await delay(currentDelay);
+                    }
+                }
+                drawArray(arr, []);
+                await delay(currentDelay/2);
+            }
+            array = arr;
+            drawArray(array, []);
+            return true;
+        }
+        
+        async function insertionSortVisual() {
+            let arr = [...array];
+            for (let i = 1; i < arr.length; i++) {
+                let key = arr[i];
+                let j = i-1;
+                while (j >= 0 && arr[j] > key) {
+                    if (stopRequested) return false;
+                    drawArray(arr, [j, j+1]);
+                    await delay(currentDelay);
+                    arr[j+1] = arr[j];
+                    j--;
+                    drawArray(arr, [j+1]);
+                    await delay(currentDelay);
+                }
+                arr[j+1] = key;
+                drawArray(arr, [j+1]);
+                await delay(currentDelay);
+            }
+            array = arr;
+            drawArray(array, []);
+            return true;
+        }
+        
+        async function quickSortVisual(arr, left, right) {
+            if (stopRequested) throw new Error("STOP");
+            if (left >= right) return;
+            let pivotIdx = await partition(arr, left, right);
+            await quickSortVisual(arr, left, pivotIdx - 1);
+            await quickSortVisual(arr, pivotIdx + 1, right);
+        }
+        
+        async function partition(arr, left, right) {
+            let pivotValue = arr[right];
+            let i = left;
+            for (let j = left; j < right; j++) {
+                if (stopRequested) throw new Error("STOP");
+                drawArray(arr, [j, right]);
+                await delay(currentDelay);
+                if (arr[j] <= pivotValue) {
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                    drawArray(arr, [i, j]);
+                    await delay(currentDelay);
+                    i++;
+                }
+            }
+            [arr[i], arr[right]] = [arr[right], arr[i]];
+            drawArray(arr, [i, right]);
+            await delay(currentDelay);
+            return i;
+        }
+        
+        async function runQuickSort() {
+            let arr = [...array];
+            try {
+                await quickSortVisual(arr, 0, arr.length-1);
+                if (!stopRequested) {
+                    array = arr;
+                    drawArray(array, []);
+                }
+            } catch(e) {}
+            return !stopRequested;
+        }
+        
+        // ---------- ПОИСК с анимацией ----------
+        async function linearSearchVisual(target) {
+            if (isSorting) return false;
+            let arr = array;
+            for (let i = 0; i < arr.length; i++) {
+                if (stopRequested) { stopRequested=false; isSorting=false; return false; }
+                drawArray(arr, [i], -1);
+                await delay(currentDelay);
+                if (arr[i] === target) {
+                    drawArray(arr, [], i);
+                    statusDiv.innerHTML = `🔎 Найдено ${target} на индексе ${i}`;
+                    return true;
+                }
+            }
+            drawArray(arr, []);
+            statusDiv.innerHTML = `❌ ${target} не найдено`;
+            return false;
+        }
+        
+        async function binarySearchVisual(target) {
+            if (isSorting) return false;
+            // сортируем массив и показываем процесс сортировки кратко (быстро, но визуально)
+            let sortedArr = [...array];
+            sortedArr.sort((a,b)=>a-b);
+            array = sortedArr;
+            drawArray(array, []);
+            await delay(250);
+            let left = 0, right = array.length-1;
+            while (left <= right) {
+                if (stopRequested) { stopRequested=false; isSorting=false; return false; }
+                let mid = Math.floor((left+right)/2);
+                drawArray(array, [left, right, mid], -1);
+                await delay(currentDelay);
+                if (array[mid] === target) {
+                    drawArray(array, [], mid);
+                    statusDiv.innerHTML = `🔎 Бинарный: ${target} найден на индексе ${mid}`;
+                    return true;
+                } else if (array[mid] < target) {
+                    left = mid+1;
+                } else {
+                    right = mid-1;
+                }
+            }
+            drawArray(array, []);
+            statusDiv.innerHTML = `❌ Бинарный поиск: ${target} отсутствует`;
+            return false;
+        }
+        
+        // Обертка для безопасного запуска (блокировка на мобильном)
+        async function startAlgorithm(algorithmFn, ...args) {
+            if (isSorting) {
+                statusDiv.innerHTML = "⚠️ Сначала нажмите «Стоп»";
+                return;
+            }
+            isSorting = true;
+            stopRequested = false;
+            statusDiv.innerHTML = "🔄 Работаю...";
+            try {
+                let result;
+                if (algorithmFn === linearSearchVisual || algorithmFn === binarySearchVisual) {
+                    let target = parseInt(searchInput.value);
+                    if (isNaN(target)) target = 42;
+                    result = await algorithmFn(target);
+                } else {
+                    result = await algorithmFn();
+                }
+                if (!stopRequested && result !== false) {
+                    if(!statusDiv.innerHTML.includes("Найдено") && !statusDiv.innerHTML.includes("не найдено"))
+                        statusDiv.innerHTML = "✅ Завершено";
+                }
+            } catch (err) {
+                if (err.message !== "STOPPED" && err.message !== "STOP") console.warn(err);
+            } finally {
+                isSorting = false;
+                stopRequested = false;
+                if (!isSorting && !statusDiv.innerHTML.includes("Найдено") && !statusDiv.innerHTML.includes("не найдено") && !statusDiv.innerHTML.includes("❌")) {
+                    setTimeout(() => {
+                        if(!isSorting) statusDiv.innerHTML = "✅ Готов";
+                    }, 1000);
+                } else if (!isSorting && (statusDiv.innerHTML.includes("Найдено") || statusDiv.innerHTML.includes("не найдено"))) {
+                    setTimeout(() => {
+                        if(!isSorting && (statusDiv.innerHTML.includes("Найдено") || statusDiv.innerHTML.includes("не найдено"))) {
+                            statusDiv.innerHTML = "✅ Готов";
+                        }
+                    }, 2000);
+                } else if(!isSorting) {
+                    setTimeout(() => { if(!isSorting) statusDiv.innerHTML = "✅ Готов"; }, 800);
+                }
+            }
+        }
+        
+        function stopAll() {
+            if (isSorting) {
+                stopRequested = true;
+                statusDiv.innerHTML = "⏸️ Останавливаю...";
+            } else {
+                statusDiv.innerHTML = "⏸️ Нет активных задач";
+                setTimeout(() => { if(!isSorting) statusDiv.innerHTML = "✅ Готов"; }, 1000);
+            }
+        }
+        
+        function resizeArray() {
+            if (isSorting) {
+                statusDiv.innerHTML = "Остановите сортировку";
+                return;
+            }
+            let newSize = parseInt(sizeSlider.value);
+            if (isNaN(newSize)) newSize = 35;
+            arraySize = Math.min(70, Math.max(6, newSize));
+            arraySize = newSize;
+            updateSizeLabel();
+            generateRandomArray();
+            resizeCanvasAndDraw();
+        }
+        
+        function updateSpeed() {
+            let val = parseInt(speedSlider.value);
+            currentDelay = 101 - val;
+            if (currentDelay < 1) currentDelay = 1;
+            if (currentDelay > 100) currentDelay = 100;
+        }
+        
+        // Адаптация canvas при изменении размера окна (поворот телефона)
+        function handleResize() {
+            resizeCanvasAndDraw();
+        }
+        
+        // События
+        randomizeBtn.onclick = () => { if(!isSorting) generateRandomArray(); else statusDiv.innerHTML="⛔ Сначала стоп"; };
+        bubbleSortBtn.onclick = () => startAlgorithm(bubbleSortVisual);
+        insertionSortBtn.onclick = () => startAlgorithm(insertionSortVisual);
+        quickSortBtn.onclick = () => startAlgorithm(runQuickSort);
+        stopBtn.onclick = stopAll;
+        linearSearchBtn.onclick = () => startAlgorithm(linearSearchVisual);
+        binarySearchBtn.onclick = () => startAlgorithm(binarySearchVisual);
+        
+        sizeSlider.oninput = () => {
+            if(!isSorting) {
+                arraySize = parseInt(sizeSlider.value);
+                updateSizeLabel();
+                generateRandomArray();
+                resizeCanvasAndDraw();
+            } else {
+                sizeSlider.value = arraySize;
+            }
+        };
+        speedSlider.oninput = () => updateSpeed();
+        window.addEventListener('resize', () => {
+            handleResize();
+        });
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => handleResize(), 30);
+        });
+        
+        // Инициализация с мобильными параметрами
+        function init() {
+            arraySize = parseInt(sizeSlider.value);
+            updateSizeLabel();
+            updateSpeed();
+            generateRandomArray();
+            resizeCanvasAndDraw();
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
